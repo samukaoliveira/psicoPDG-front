@@ -1,0 +1,325 @@
+@if(state; as s){
+<aside>
+  <div class="brand"><img src="marca.svg" alt="" />PsicoPDG</div>
+  <nav>
+    @for(item of nav; track item.title;let i=$index){
+    <button [class.selected]="page===i" (click)="page=i">
+      <lucide-icon [img]="item.icon" />{{item.title}}
+    </button>
+    }
+  </nav>
+  <div class="profile">
+    <img class="art" src="jardim.svg" alt="" /><strong>{{s.name}}</strong><small>Psicopedagogia</small>
+    <button (click)="logout()" [disabled]="busy"><lucide-icon [img]="icons.LogOut" /> Sair</button>
+  </div>
+</aside>
+<main>
+  <header>
+    <div>
+      <small>CONSULTÓRIO</small>
+      <h1>{{nav[page].title}}</h1>
+    </div>
+    <div class="row">
+      <button title="Atualizar" aria-label="Atualizar" (click)="refresh()" [disabled]="busy">
+        <lucide-icon [img]="icons.RefreshCw" />
+      </button>
+      @if(page===1){<button class="primary" (click)="register()">
+        <lucide-icon [img]="icons.Plus" />Novo paciente</button
+      >} @else{<button class="primary" (click)="book()">
+        <lucide-icon [img]="icons.Plus" />Agendar sessão</button
+      >}
+    </div>
+  </header>
+  @if(error&&!panel){
+  <p role="alert">{{error}}</p>
+  } @if(page===0){
+  <section class="sheet">
+    <div class="row spread">
+      <h2>{{month}}</h2>
+      <div class="row">
+        <button class="border" (click)="day=today()">Hoje</button>
+        <label class="picker" title="Escolher data"
+          ><lucide-icon [img]="icons.CalendarDays" /><input
+            type="date"
+            aria-label="Escolher data"
+            [ngModel]="day"
+            (ngModelChange)="select($event)"
+            (click)="$any($event.target).showPicker?.()"
+        /></label>
+        <button aria-label="Semana anterior" (click)="day=plus(day,-7)">
+          <lucide-icon [img]="icons.ChevronLeft" />
+        </button>
+        <button aria-label="Próxima semana" (click)="day=plus(day,7)">
+          <lucide-icon [img]="icons.ChevronRight" />
+        </button>
+      </div>
+    </div>
+    <div class="week">
+      @for(d of week;track d;let i=$index){
+      <button
+        (click)="day=d"
+        [class.active]="day===d"
+        [class.current]="today()===d"
+        [attr.aria-pressed]="day===d"
+      >
+        <small>{{['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]}}</small><b>{{d.slice(-2)}}</b
+        ><i [class.dot]="has(d)"></i>
+      </button>
+      }
+    </div>
+  </section>
+  <div class="stats">
+    <div>
+      <lucide-icon [img]="icons.CalendarDays" /><span><b>{{active.length}}</b>Sessões</span>
+    </div>
+    <div>
+      <lucide-icon [img]="icons.CalendarCheck" /><span><b>{{confirmed}}</b>Confirmadas</span>
+    </div>
+    <div>
+      <lucide-icon [img]="icons.CheckCheck" /><span><b>{{completed}}</b>Realizadas</span>
+    </div>
+  </div>
+  <h2>{{weekday}}</h2>
+  <section class="sheet list">
+    @for(v of rows; track v.id){
+    <button class="line" (click)="edit(v)">
+      <div class="hour">{{v.starts.slice(11,16)}}<small>{{end(v)}}</small></div>
+      <span class="avatar" [class]="invoice(v).kind">{{initials(owner(v).name)}}</span>
+      <div class="grow">
+        {{owner(v).name}}<small
+          >{{labels[invoice(v).kind]}} {{invoice(v).kind==='PACOTE'? v.ordinal+'/4': '· 50 min'}}</small
+        >
+      </div>
+      <span class="badge" [class]="v.status">{{labels[v.status]}}</span>
+      <div class="amount">
+        {{money(invoice(v).amount)}}<small
+          >{{invoice(v).kind==='PACOTE'?'Pacote ·
+          ':''}}{{invoice(v).paidOn?'Pago':invoice(v).voided?'Cancelado':'Pendente'}}</small
+        >
+      </div>
+      <lucide-icon [img]="icons.ChevronRight" />
+    </button>
+    }@empty{
+    <div class="empty">
+      <img src="jardim.svg" alt="" /><strong>Dia sem sessões</strong>
+      <p>Escolha outro dia ou agende um atendimento.</p>
+      <button class="border" (click)="book()">
+        <lucide-icon [img]="icons.CalendarPlus" />Agendar neste dia
+      </button>
+    </div>
+    }
+  </section>
+  }@else if(page===1){
+  <label class="search"
+    ><lucide-icon [img]="icons.Search" /><input
+      placeholder="Buscar paciente ou responsável"
+      [(ngModel)]="query"
+      type="search"
+  /></label>
+  <section class="sheet list">
+    @for(p of people;track p.id){
+    <button class="line" (click)="record(p)">
+      <span class="avatar">{{initials(p.name)}}</span>
+      <div class="grow">{{p.name}}<small>Responsável · {{p.guardian}}</small></div>
+      <span class="badge">{{count(p.id)}} realizadas</span><lucide-icon [img]="icons.ChevronRight" />
+    </button>
+    }@empty{
+    <div class="empty">Nenhum paciente encontrado.</div>
+    }
+  </section>
+  }@else{
+  <div class="stats finance">
+    <div>
+      <lucide-icon [img]="icons.Wallet" /><span><b>{{money(sum(false))}}</b>A receber</span>
+    </div>
+    <div>
+      <lucide-icon [img]="icons.Coins" /><span><b>{{money(sum(true))}}</b>Recebido</span>
+    </div>
+  </div>
+  <div class="row spread">
+    <h2>Cobranças</h2>
+    <select aria-label="Filtrar cobranças" [(ngModel)]="filter">
+      <option>Todas</option>
+      <option>Pendentes</option>
+      <option>Pagas</option>
+    </select>
+  </div>
+  <section class="sheet list">
+    @for(b of charges;track b.id){
+    <button class="line" (click)="payment(b)">
+      <div class="grow">
+        {{person(b.patientId).name}}
+        <small
+          >{{labels[b.kind]}} · {{labels[b.method]}} · {{b.paidOn?'Pago em':'Vence em'}}
+          {{short(b.paidOn||b.due)}}</small
+        >
+      </div>
+      <div>{{money(b.amount)}}<small>{{b.paidOn?'Pago':'Pendente'}}</small></div>
+      <lucide-icon [img]="icons.ChevronRight" />
+    </button>
+    }@empty{
+    <div class="empty">Nenhuma cobrança nesta seleção.</div>
+    }
+  </section>
+  @if(s.pix){
+  <p>Chave Pix · {{s.pix}}</p>
+  } } @if(s.address){
+  <p class="address">{{s.address}}</p>
+  }
+  <button class="mobile" (click)="logout()">Sair da conta</button>
+</main>
+@if(notice){
+<div class="toast" role="status">{{notice}}</div>
+}
+<dialog #modal (cancel)="close()" aria-label="Detalhes">
+  <button class="close" (click)="close()" aria-label="Fechar"><lucide-icon [img]="icons.X" /></button>
+  <form (ngSubmit)="save()" ngNativeValidate>
+    @if(panel==='patient'){
+    <h2>{{patient.id?'Editar paciente':'Novo paciente'}}</h2>
+    @if(afterCreate){<small>Cadastre o paciente para continuar o agendamento.</small>}
+    <label
+      >Nome do paciente<input required maxlength="120" [(ngModel)]="patient.name" name="name"
+    /></label>
+    <label
+      >Nome do responsável<input required maxlength="120" [(ngModel)]="patient.guardian" name="guardian"
+    /></label>
+    <label
+      >Telefone (opcional)<input type="tel" maxlength="30" [(ngModel)]="patient.phone" name="phone"
+    /></label>
+    @if(!patient.id){<label class="row"
+      ><input type="checkbox" [(ngModel)]="patient.prior" name="prior" /> Anamnese já realizada antes
+      deste cadastro</label
+    >} }@else if(panel==='history'){
+    <h2>{{patient.name}}</h2>
+    <p>{{patient.guardian}} · Responsável<br />{{patient.phone}}</p>
+    <div class="row">
+      <button type="button" class="border" (click)="register(patient)">Editar cadastro</button>
+      <button class="primary" type="button" (click)="book(patient.id)">Agendar sessão</button>
+    </div>
+    <h3>Histórico · {{count(patient.id)}} realizadas</h3>
+    @for(v of history(patient.id);track v.id){
+    <button class="history" type="button" (click)="edit(v)">
+      <strong>{{short(v.starts)}} · {{v.starts.slice(11,16)}} · {{labels[v.status]}}</strong>
+      <small
+        >{{labels[invoice(v).kind]}} {{invoice(v).kind==='PACOTE'?invoice(v).completed+'/4
+        realizadas':''}} · {{invoice(v).paidOn?'Pago':invoice(v).voided?'Cancelado':'Pendente'}}</small
+      >
+      @if(v.notes){
+      <p>{{v.notes}}</p>
+      }
+    </button>
+    }@empty{<small>Ainda não há sessões.</small>} }@else if(panel==='booking'||panel==='visit'){
+    @if(panel==='booking'){
+    <h2>Agendar sessão</h2>
+    <label
+      >Paciente<select [(ngModel)]="pid" name="pid" (ngModelChange)="choose()">
+        @for(p of s.patients;track p.id){
+        <option [ngValue]="p.id">{{p.name}} · {{p.guardian}}</option>
+        }
+      </select></label
+    >
+    <button type="button" (click)="register(undefined,true)">+ Novo paciente</button>
+    <label
+      >Atendimento psicopedagógico · 50 min
+      <select [(ngModel)]="kind" name="kind">
+        @if(first()){
+        <option value="ANAMNESE">Anamnese</option>
+        }@else{
+        <option value="INDIVIDUAL">Individual</option>
+        <option value="PACOTE">Pacote · 4 sessões semanais</option>
+        }
+      </select></label
+    >
+    @if(kind==='ANAMNESE'){<small>Primeira sessão somente com o responsável.</small>} }@else{
+    <h2>{{owner(visit).name}}</h2>
+    <p>{{labels[bill.kind]}} · {{bill.kind==='PACOTE'?bill.completed+'/4 realizadas · ':''}}50 min</p>
+    <small>Responsável · {{owner(visit).guardian}}</small>
+    }
+    <div class="fields">
+      <label>Data<input name="date" [(ngModel)]="date" type="date" required /></label>
+      <label>Horário<input name="time" [(ngModel)]="time" type="time" max="23:10" required /></label>
+    </div>
+    @if(panel==='booking'&&kind==='PACOTE'&&date){
+    <p class="hint">@for(n of [0,7,14,21];track n){<span>{{short(plus(date,n)).slice(0,5)}} </span>}</p>
+    } @if(panel==='visit'){
+    <label
+      >Situação<select name="status" [(ngModel)]="visit.status">
+        @for(st of statuses;track st){
+        <option [value]="st">{{labels[st]}}</option>
+        }
+      </select></label
+    >
+    <label
+      >Evolução e observações<textarea
+        maxlength="12000"
+        rows="4"
+        name="notes"
+        [(ngModel)]="visit.notes"
+      ></textarea>
+    </label>
+    <small>Salve as alterações antes de abrir outra tela.</small>
+    <div class="row spread">
+      <button type="button" (click)="record(owner(visit))">Histórico</button> @if(!bill.voided){<button
+        type="button"
+        class="border"
+        (click)="payment(bill)"
+      >
+        {{bill.paidOn?'Pago':'Receber'}} · {{money(bill.amount)}}</button
+      >}
+    </div>
+    } }@else if(panel==='payment'){
+    <h2>Pagamento</h2>
+    <strong>{{person(bill.patientId).name}}</strong
+    ><small
+      >{{labels[bill.kind]}} · {{short(bill.due)}} {{bill.kind==='PACOTE'?'· '+bill.completed+'/4
+      realizadas':''}}</small
+    >
+    <label
+      >Situação<select name="paid" [(ngModel)]="paid">
+        <option [ngValue]="false">Pendente</option>
+        <option [ngValue]="true">Pago</option>
+      </select></label
+    >
+    } @if(panel==='payment'||panel==='booking'){
+    <label
+      >Forma de pagamento<select name="method" [(ngModel)]="method">
+        @for(m of methods;track m){
+        <option [value]="m">{{labels[m]}}</option>
+        }
+      </select></label
+    >
+    <div class="hint">
+      <strong>{{money(price(panel==='payment'?bill.kind:kind,method))}}</strong> ·
+      {{(panel==='payment'?bill.kind:kind)==='PACOTE'?'Total do pacote':'Pagamento no dia'}}
+    </div>
+    @if(s.pix&&method==='PIX'){<small>Pix · {{s.pix}}</small>} } @if(error){
+    <p role="alert">{{error}}</p>
+    } @if(panel!=='history'){<button type="submit" class="primary wide" [disabled]="busy">
+      {{busy?'Salvando…':panel==='booking'?'Confirmar agendamento':'Salvar'}}</button
+    >}
+  </form>
+</dialog>
+}@else{
+<div class="welcome">
+  <form class="sheet" (ngSubmit)="login()" ngNativeValidate>
+    <div class="brand"><img src="marca.svg" alt="" />PsicoPDG</div>
+    <img class="garden" src="jardim.svg" alt="" />
+    <h1>Acesse seu consultório</h1>
+    <label>Usuário<input required name="user" [(ngModel)]="user" autocomplete="username" /></label>
+    <label
+      >Senha<input
+        type="password"
+        required
+        name="password"
+        [(ngModel)]="password"
+        autocomplete="current-password"
+    /></label>
+    @if(error){
+    <p role="alert">{{error}}</p>
+    }
+    <button class="primary wide" [disabled]="busy">
+      Entrar <lucide-icon [img]="icons.ArrowRight" />
+    </button>
+  </form>
+</div>
+}
