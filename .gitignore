@@ -1,0 +1,11 @@
+.env
+.env.*
+.idea/
+.vscode/
+*.iml
+*.log
+.DS_Store
+node_modules/
+dist/
+.angular/
+coverage/
