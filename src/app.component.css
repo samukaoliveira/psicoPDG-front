@@ -305,8 +305,19 @@ dialog {
   border-radius: 0;
   gap: 20px;
 }
+.patient-line {
+  flex-wrap: wrap;
+}
+.patient-actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.patient-actions button {
+  padding: 8px 12px;
+  font-size: 13px;
+}
 .line + .line,
-.history {
+.history-item {
   border-top: 1px solid var(--line);
 }
 .hour,
@@ -450,6 +461,27 @@ form label {
 form label:not(.row) > * {
   margin-top: 6px;
 }
+.anamnesis-section {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.anamnesis-section h3 {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: #f7d8ed;
+  color: #493847;
+  font-size: 14px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+.report-action {
+  width: 100%;
+  margin-top: 16px;
+}
 .fields label {
   flex: 1;
   min-width: 0;
@@ -478,12 +510,20 @@ form > .row {
   display: block;
   width: 100%;
   text-align: left;
-  padding: 12px 0;
+  padding: 8px 0;
   border-radius: 0;
 }
-.history p {
+.history-item {
+  padding: 8px 0 12px;
+}
+.history-item p {
   white-space: pre-wrap;
   margin-top: 6px;
+}
+.history-report {
+  margin-top: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
 }
 .welcome {
   min-height: 100dvh;
@@ -669,6 +709,18 @@ form > .row {
     padding: 15px 11px;
     font-size: 14px;
     gap: 10px;
+  }
+  .patient-line {
+    padding: 12px;
+  }
+  .patient-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .patient-actions button {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 12px;
   }
   .hour {
     min-width: 56px;

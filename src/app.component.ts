@@ -29,6 +29,7 @@ import {
 } from 'lucide-angular';
 import {
   Patient,
+  Anamnesis,
   Kind,
   Method,
   Status,
@@ -99,8 +100,10 @@ export class AppComponent {
   token = '';
   panel = '';
   patient!: Patient;
+  anamnesisForm!: Anamnesis;
   visit!: Visit;
   bill!: Bill;
+  reportText = '';
   date = '';
   time = '';
   kind: Kind = 'ANAMNESE';
@@ -243,6 +246,9 @@ export class AppComponent {
   count(id: number) {
     return this.history(id).filter((v) => v.status === 'REALIZADA').length;
   }
+  hasAnamnesis(id: number) {
+    return this.state!.anamneses.some((a) => a.patientId === id);
+  }
   get people() {
     return this.state!.patients.filter((p) =>
       (p.name + ' ' + p.guardian).toLowerCase().includes(this.query.toLowerCase()),
@@ -287,6 +293,34 @@ export class AppComponent {
     this.patient = p;
     this.show('history');
   }
+  openAnamnesis(p: Patient) {
+    this.patient = p;
+    this.anamnesisForm = this.state!.anamneses.find((a) => a.patientId === p.id) ?? {
+      patientId: p.id,
+      hobbies: '',
+      socialization: '',
+      medicalProcedure: null,
+      medicalProcedureDetails: '',
+      medicationUse: null,
+      medicationDetails: '',
+      substanceUse: null,
+      previousTherapy: null,
+      additionalProblem: null,
+      additionalProblemDetails: '',
+      symptomsOnset: '',
+      triggeringFactors: '',
+      clinicalProgress: '',
+      familyHistory: '',
+      intrafamilialDynamics: '',
+      sociofamilialDynamics: '',
+      socioculturalDynamics: '',
+      familyGenogram: '',
+      childhoodHistory: '',
+      psychicDynamics: '',
+      emotionalAspects: '',
+    };
+    this.show('anamnesis');
+  }
   first() {
     return (
       this.pid &&
@@ -318,6 +352,11 @@ export class AppComponent {
     this.bill = this.invoice(v);
     this.show('visit');
   }
+  editReport(v: Visit) {
+    this.visit = { ...v };
+    this.reportText = v.report || '';
+    this.show('report');
+  }
   payment(b: Bill) {
     this.bill = b;
     this.method = b.method;
@@ -328,7 +367,11 @@ export class AppComponent {
     return this.run(async () => {
       let data: State;
       const starts = this.date + 'T' + this.time;
-      if (this.panel === 'patient') {
+      if (this.panel === 'anamnesis') {
+        data = await this.request(`patients/${this.patient.id}/anamnesis`, this.anamnesisForm, 'PUT');
+      } else if (this.panel === 'report') {
+        data = await this.request(`visits/${this.visit.id}/report`, { content: this.reportText }, 'PUT');
+      } else if (this.panel === 'patient') {
         data = await this.request('patients', this.patient);
         this.state = data;
         if (this.afterCreate) {
@@ -362,6 +405,15 @@ export class AppComponent {
       this.state = data;
       this.close();
       this.notice = 'Salvo com sucesso';
+      setTimeout(() => (this.notice = ''), 2500);
+    });
+  }
+  deleteReport() {
+    if (!this.reportText || !window.confirm('Excluir o relatório deste atendimento?')) return;
+    return this.run(async () => {
+      this.state = await this.request(`visits/${this.visit.id}/report`, undefined, 'DELETE');
+      this.close();
+      this.notice = 'Relatório excluído';
       setTimeout(() => (this.notice = ''), 2500);
     });
   }

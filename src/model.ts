@@ -20,6 +20,31 @@ export type Visit = {
   starts: string;
   status: Status;
   notes: string;
+  report: string;
+};
+export type Anamnesis = {
+  patientId: number;
+  hobbies: string;
+  socialization: string;
+  medicalProcedure: boolean | null;
+  medicalProcedureDetails: string;
+  medicationUse: boolean | null;
+  medicationDetails: string;
+  substanceUse: boolean | null;
+  previousTherapy: boolean | null;
+  additionalProblem: boolean | null;
+  additionalProblemDetails: string;
+  symptomsOnset: string;
+  triggeringFactors: string;
+  clinicalProgress: string;
+  familyHistory: string;
+  intrafamilialDynamics: string;
+  sociofamilialDynamics: string;
+  socioculturalDynamics: string;
+  familyGenogram: string;
+  childhoodHistory: string;
+  psychicDynamics: string;
+  emotionalAspects: string;
 };
 export type State = {
   name: string;
@@ -29,6 +54,7 @@ export type State = {
   patients: Patient[];
   visits: Visit[];
   bills: Bill[];
+  anamneses: Anamnesis[];
 };
 export const labels = {
   INDIVIDUAL: 'Individual',

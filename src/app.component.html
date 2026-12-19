@@ -118,11 +118,17 @@
   /></label>
   <section class="sheet list">
     @for(p of people;track p.id){
-    <button class="line" (click)="record(p)">
+    <div class="line patient-line">
       <span class="avatar">{{initials(p.name)}}</span>
       <div class="grow">{{p.name}}<small>Responsável · {{p.guardian}}</small></div>
-      <span class="badge">{{count(p.id)}} realizadas</span><lucide-icon [img]="icons.ChevronRight" />
-    </button>
+      <span class="badge">{{count(p.id)}} realizadas</span>
+      <div class="row patient-actions">
+        <button class="border" type="button" (click)="openAnamnesis(p)">
+          {{hasAnamnesis(p.id)?'Ver anamnese':'Cadastrar anamnese'}}
+        </button>
+        <button class="border" type="button" (click)="record(p)">Histórico</button>
+      </div>
+    </div>
     }@empty{
     <div class="empty">Nenhum paciente encontrado.</div>
     }
@@ -193,21 +199,38 @@
     <h2>{{patient.name}}</h2>
     <p>{{patient.guardian}} · Responsável<br />{{patient.phone}}</p>
     <div class="row">
+      <button type="button" class="border" (click)="openAnamnesis(patient)">
+        {{hasAnamnesis(patient.id)?'Ver anamnese':'Cadastrar anamnese'}}
+      </button>
       <button type="button" class="border" (click)="register(patient)">Editar cadastro</button>
       <button class="primary" type="button" (click)="book(patient.id)">Agendar sessão</button>
     </div>
-    <h3>Histórico · {{count(patient.id)}} realizadas</h3>
+    <h3>Histórico de atendimentos · {{count(patient.id)}} realizadas</h3>
     @for(v of history(patient.id);track v.id){
-    <button class="history" type="button" (click)="edit(v)">
-      <strong>{{short(v.starts)}} · {{v.starts.slice(11,16)}} · {{labels[v.status]}}</strong>
-      <small
-        >{{labels[invoice(v).kind]}} {{invoice(v).kind==='PACOTE'?invoice(v).completed+'/4
-        realizadas':''}} · {{invoice(v).paidOn?'Pago':invoice(v).voided?'Cancelado':'Pendente'}}</small
-      >
-      @if(v.notes){
-      <p>{{v.notes}}</p>
+    <article class="history-item">
+      <button class="history" type="button" (click)="edit(v)">
+        <strong>{{short(v.starts)}} · {{v.starts.slice(11,16)}} · {{labels[v.status]}}</strong>
+        <small
+          >{{labels[invoice(v).kind]}} {{invoice(v).kind==='PACOTE'?invoice(v).completed+'/4
+          realizadas':''}} · {{invoice(v).paidOn?'Pago':invoice(v).voided?'Cancelado':'Pendente'}}</small
+        >
+        <small>Abrir atendimento</small>
+      </button>
+      @if(v.report){
+      <small>Relatório do atendimento</small>
+      <p>{{v.report}}</p>
+      }@else if(v.status!=='CANCELADA'){
+      <small>Sem relatório</small>
       }
-    </button>
+      @if(v.notes){
+      <small>Observações</small><p>{{v.notes}}</p>
+      }
+      @if(v.status!=='CANCELADA'){
+      <button class="border history-report" type="button" (click)="editReport(v)">
+        {{v.report?'Editar relatório':'Criar relatório'}}
+      </button>
+      }
+    </article>
     }@empty{<small>Ainda não há sessões.</small>} }@else if(panel==='booking'||panel==='visit'){
     @if(panel==='booking'){
     <h2>Agendar sessão</h2>
@@ -242,6 +265,11 @@
     @if(panel==='booking'&&kind==='PACOTE'&&date){
     <p class="hint">@for(n of [0,7,14,21];track n){<span>{{short(plus(date,n)).slice(0,5)}} </span>}</p>
     } @if(panel==='visit'){
+    @if(visit.status!=='CANCELADA'){
+    <button type="button" class="border report-action" (click)="editReport(visit)">
+      {{visit.report?'Editar relatório':'Criar relatório do atendimento'}}
+    </button>
+    }
     <label
       >Situação<select name="status" [(ngModel)]="visit.status">
         @for(st of statuses;track st){
@@ -280,6 +308,67 @@
         <option [ngValue]="true">Pago</option>
       </select></label
     >
+    }@else if(panel==='anamnesis'){
+    <h2>Ficha de anamnese</h2>
+    <p>{{patient.name}} · Responsável {{patient.guardian}}</p>
+    <section class="anamnesis-section">
+      <h3>Outras informações importantes</h3>
+      <label>Quais hobbies e atividades pratica?<textarea rows="2" maxlength="4000" name="hobbies" [(ngModel)]="anamnesisForm.hobbies"></textarea></label>
+      <label>Socialização e amizade<textarea rows="2" maxlength="4000" name="socialization" [(ngModel)]="anamnesisForm.socialization"></textarea></label>
+      <label>Realiza algum procedimento médico?
+        <select name="medicalProcedure" [(ngModel)]="anamnesisForm.medicalProcedure">
+          <option [ngValue]="null">Não informado</option><option [ngValue]="true">Sim</option><option [ngValue]="false">Não</option>
+        </select>
+      </label>
+      @if(anamnesisForm.medicalProcedure){
+      <label>Qual procedimento?<textarea rows="2" maxlength="4000" name="medicalProcedureDetails" [(ngModel)]="anamnesisForm.medicalProcedureDetails"></textarea></label>
+      }
+      <label>Faz uso de medicamentos?
+        <select name="medicationUse" [(ngModel)]="anamnesisForm.medicationUse">
+          <option [ngValue]="null">Não informado</option><option [ngValue]="true">Sim</option><option [ngValue]="false">Não</option>
+        </select>
+      </label>
+      @if(anamnesisForm.medicationUse){
+      <label>Quais medicamentos?<textarea rows="2" maxlength="4000" name="medicationDetails" [(ngModel)]="anamnesisForm.medicationDetails"></textarea></label>
+      }
+      <label>Faz uso de cigarro, álcool ou outras substâncias?
+        <select name="substanceUse" [(ngModel)]="anamnesisForm.substanceUse">
+          <option [ngValue]="null">Não informado</option><option [ngValue]="true">Sim</option><option [ngValue]="false">Não</option>
+        </select>
+      </label>
+      <label>Já fez terapia antes?
+        <select name="previousTherapy" [(ngModel)]="anamnesisForm.previousTherapy">
+          <option [ngValue]="null">Não informado</option><option [ngValue]="true">Sim</option><option [ngValue]="false">Não</option>
+        </select>
+      </label>
+      <label>Tem algum problema que julgue necessário informar?
+        <select name="additionalProblem" [(ngModel)]="anamnesisForm.additionalProblem">
+          <option [ngValue]="null">Não informado</option><option [ngValue]="true">Sim</option><option [ngValue]="false">Não</option>
+        </select>
+      </label>
+      @if(anamnesisForm.additionalProblem){
+      <label>Especifique<textarea rows="2" maxlength="4000" name="additionalProblemDetails" [(ngModel)]="anamnesisForm.additionalProblemDetails"></textarea></label>
+      }
+    </section>
+    <section class="anamnesis-section">
+      <h3>Motivo manifesto da consulta</h3>
+      <label>Quando surgiram os sintomas?<textarea rows="2" maxlength="4000" name="symptomsOnset" [(ngModel)]="anamnesisForm.symptomsOnset"></textarea></label>
+      <label>Fatores desencadeantes<textarea rows="2" maxlength="4000" name="triggeringFactors" [(ngModel)]="anamnesisForm.triggeringFactors"></textarea></label>
+      <label>Evolução do quadro clínico<textarea rows="2" maxlength="4000" name="clinicalProgress" [(ngModel)]="anamnesisForm.clinicalProgress"></textarea></label>
+      <label>Antecedentes familiares<textarea rows="2" maxlength="4000" name="familyHistory" [(ngModel)]="anamnesisForm.familyHistory"></textarea></label>
+      <label>Dinâmica intrafamiliar<textarea rows="2" maxlength="4000" name="intrafamilialDynamics" [(ngModel)]="anamnesisForm.intrafamilialDynamics"></textarea></label>
+      <label>Dinâmica sociofamiliar<textarea rows="2" maxlength="4000" name="sociofamilialDynamics" [(ngModel)]="anamnesisForm.sociofamilialDynamics"></textarea></label>
+      <label>Dinâmica sociocultural<textarea rows="2" maxlength="4000" name="socioculturalDynamics" [(ngModel)]="anamnesisForm.socioculturalDynamics"></textarea></label>
+      <label>Genograma da família e origem<textarea rows="2" maxlength="4000" name="familyGenogram" [(ngModel)]="anamnesisForm.familyGenogram"></textarea></label>
+      <label>Dados significativos da infância<textarea rows="2" maxlength="4000" name="childhoodHistory" [(ngModel)]="anamnesisForm.childhoodHistory"></textarea></label>
+      <label>Dinâmica psíquica<textarea rows="2" maxlength="4000" name="psychicDynamics" [(ngModel)]="anamnesisForm.psychicDynamics"></textarea></label>
+      <label>Aspectos emocionais<textarea rows="2" maxlength="4000" name="emotionalAspects" [(ngModel)]="anamnesisForm.emotionalAspects"></textarea></label>
+    </section>
+    }@else if(panel==='report'){
+    <h2>Relatório do atendimento</h2>
+    <p>{{owner(visit).name}} · {{short(visit.starts)}} às {{visit.starts.slice(11,16)}}</p>
+    <label>Relatório<textarea rows="12" maxlength="12000" required name="report" [(ngModel)]="reportText"></textarea></label>
+    @if(visit.report){<button type="button" class="border" (click)="deleteReport()">Excluir relatório</button>}
     } @if(panel==='payment'||panel==='booking'){
     <label
       >Forma de pagamento<select name="method" [(ngModel)]="method">
@@ -295,7 +384,7 @@
     @if(s.pix&&method==='PIX'){<small>Pix · {{s.pix}}</small>} } @if(error){
     <p role="alert">{{error}}</p>
     } @if(panel!=='history'){<button type="submit" class="primary wide" [disabled]="busy">
-      {{busy?'Salvando…':panel==='booking'?'Confirmar agendamento':'Salvar'}}</button
+      {{busy?'Salvando…':panel==='report'?'Salvar relatório':panel==='booking'?'Confirmar agendamento':'Salvar'}}</button
     >}
   </form>
 </dialog>
